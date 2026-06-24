@@ -1,0 +1,45 @@
+{{define "stats"}}
+<div id="stats-grid" class="grid grid-cols-2 gap-3">
+    <!-- 总包数 -->
+    <div id="stat-total-packets" class="cyber-panel p-3 col-span-2">
+        <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">总包数</p>
+        <p class="stat-value" style="color: var(--cyber-cyan);">
+            {{if .}}{{.TotalPackets}}{{else}}0{{end}}
+        </p>
+    </div>
+
+    <!-- 活跃节点数 -->
+    <div id="stat-active-nodes" class="cyber-panel p-3">
+        <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">活跃节点</p>
+        <p class="stat-value" style="color: var(--cyber-purple);">
+            {{if .}}{{.ActiveNodes}}{{else}}0{{end}}
+        </p>
+    </div>
+
+    <!-- 异常数 -->
+    <div id="stat-anomalies" class="cyber-panel p-3">
+        <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">异常节点</p>
+        <p class="stat-value" style="color: var(--cyber-magenta);">
+            {{if .}}{{.AnomalyCount}}{{else}}0{{end}}
+        </p>
+    </div>
+
+    <!-- 上行速率 -->
+    <div id="stat-upload-rate" class="cyber-panel p-3">
+        <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">上行 ↑</p>
+        <p class="stat-value text-lg" style="color: var(--cyber-blue);">
+            {{if .}}{{.UploadRate}}{{else}}0{{end}}
+            <span class="text-xs font-normal" style="color: var(--text-muted);">KB/s</span>
+        </p>
+    </div>
+
+    <!-- 下行速率 -->
+    <div id="stat-download-rate" class="cyber-panel p-3">
+        <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">下行 ↓</p>
+        <p class="stat-value text-lg" style="color: var(--cyber-cyan);">
+            {{if .}}{{.DownloadRate}}{{else}}0{{end}}
+            <span class="text-xs font-normal" style="color: var(--text-muted);">KB/s</span>
+        </p>
+    </div>
+</div>
+{{end}}

@@ -1,0 +1,69 @@
+# =========================
+# Go
+# =========================
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Built binaries
+bin/
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# =========================
+# Python
+# =========================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# =========================
+# Node & Frontend
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# =========================
+# IDEs & OS Files
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# =========================
+# Project Specific
+# =========================
+# Logs
+*.log
+ntr.log
+
+# Generated protobuf files
+gen/
+python/src/ntr_algo/gen/*
+!python/src/ntr_algo/gen/__init__.py

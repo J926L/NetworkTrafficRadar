@@ -1,0 +1,12 @@
+{{/* SSE event: topology-update — 被 htmx 推送到 #node-data */}}
+<div id="node-data" class="hidden">
+    {{range $ip, $node := .Nodes}}
+    <span class="node-info"
+          data-ip="{{$node.Ip}}"
+          data-anomalous="{{$node.IsAnomalous}}"
+          data-weight="{{$node.TrafficWeight}}"
+          data-count="{{$node.PacketCount}}"
+          data-connections="{{joinIPs $node.ConnectedIps}}"
+    ></span>
+    {{end}}
+</div>

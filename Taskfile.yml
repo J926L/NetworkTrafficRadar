@@ -1,0 +1,90 @@
+# https://taskfile.dev
+version: "3"
+
+vars:
+  BIN: bin/ntr.exe
+  PROTO_SRC: api/proto/traffic.proto
+
+tasks:
+  # ---------- 代码生成 ----------
+  setup:
+    desc: 安装 Go protobuf 插件
+    status:
+      - test -f "$(go env GOPATH)/bin/protoc-gen-go.exe"
+      - test -f "$(go env GOPATH)/bin/protoc-gen-go-grpc.exe"
+    cmds:
+      - go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+      - go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+  proto:
+    desc: 生成 Go + Python protobuf 代码
+    deps: [setup]
+    sources: ["{{.PROTO_SRC}}"]
+    generates:
+      - gen/proto/traffic/traffic.pb.go
+      - gen/proto/traffic/traffic_grpc.pb.go
+      - python/src/ntr_algo/gen/traffic_pb2.py
+      - python/src/ntr_algo/gen/traffic_pb2_grpc.py
+    cmds:
+      - >-
+        protoc
+        --proto_path=api/proto
+        --go_out=gen/proto/traffic --go_opt=paths=source_relative
+        --go-grpc_out=gen/proto/traffic --go-grpc_opt=paths=source_relative
+        {{.PROTO_SRC}}
+      - >-
+        pixi run python -m grpc_tools.protoc
+        -Iapi/proto
+        --python_out=python/src/ntr_algo/gen
+        --grpc_python_out=python/src/ntr_algo/gen
+        {{.PROTO_SRC}}
+
+  # ---------- 构建与运行 ----------
+  build:
+    desc: 构建 Go 二进制
+    deps: [proto]
+    sources: ["cmd/**/*.go", "internal/**/*.go", "gen/**/*.go"]
+    generates: ["{{.BIN}}"]
+    cmds:
+      - go build -o {{.BIN}} ./cmd/ntr
+
+  run:
+    desc: 启动 Go 后端 (端口 8080)
+    deps: [build]
+    cmds:
+      - "{{.BIN}}"
+
+  python-server:
+    desc: 启动 Python 算法服务 (端口 50051)
+    cmds:
+      - pixi run python -m ntr_algo.server
+
+  dev:
+    desc: 同时启动 Go + Python（前台 Go，后台 Python）
+    cmds:
+      - task: python-server &
+      - task: run
+
+  # ---------- 测试 ----------
+  test-go:
+    desc: Go 单元测试
+    cmds:
+      - go test ./internal/... -v -race
+
+  test-py:
+    desc: Python 单元测试
+    cmds:
+      - pixi run python -m pytest python/tests/ -v
+
+  test:
+    desc: 全部测试
+    deps: [test-go, test-py]
+
+  # ---------- 清理 ----------
+  clean:
+    desc: 清理构建产物
+    cmds:
+      - cmd: rmdir /s /q bin 2>nul
+        platforms: [windows]
+      - cmd: rm -rf bin
+        platforms: [linux, darwin]

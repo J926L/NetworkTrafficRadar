@@ -1,0 +1,23 @@
+[workspace]
+authors = ["J926L <63765903+J926L@users.noreply.github.com>"]
+channels = ["conda-forge"]
+name = "NetworkTrafficRadar"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+proto-go = "C:/protoc/bin/protoc.exe --proto_path=api/proto --go_out=gen/proto/traffic --go_opt=paths=source_relative --go-grpc_out=gen/proto/traffic --go-grpc_opt=paths=source_relative api/proto/traffic.proto"
+proto-py = "python -m grpc_tools.protoc -Iapi/proto --python_out=python/src/ntr_algo/gen --grpc_python_out=python/src/ntr_algo/gen api/proto/traffic.proto"
+proto = { cmd = "echo protobuf generation complete", depends-on = ["proto-go", "proto-py"] }
+python-server = { cmd = "python -m ntr_algo.server", env = { PYTHONPATH = "python/src" } }
+
+[dependencies]
+python = "3.12.*"
+
+[pypi-dependencies]
+grpcio = ">=1.81.1, <2"
+grpcio-tools = ">=1.81.1, <2"
+protobuf = ">=5.26, <7"
+scikit-learn = ">=1.9.0, <2"
+numpy = ">=2.0"
+mlxtend = ">=0.25.0, <0.26"

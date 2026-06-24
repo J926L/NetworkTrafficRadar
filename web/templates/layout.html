@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetworkTrafficRadar - 实时网络流量拓扑</title>
+    <meta name="description" content="实时网络流量检测与拓扑可视化系统">
+
+    <!-- Google Fonts: JetBrains Mono + Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS v4 Play CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- htmx -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/htmx-ext-sse@2.2.2/sse.js"></script>
+
+    <style type="text/tailwindcss">
+        /* ── 赛博朋克主题色彩系统 ── */
+        :root {
+            --cyber-cyan:    #00ffd5;
+            --cyber-purple:  #a855f7;
+            --cyber-magenta: #ff2d55;
+            --cyber-blue:    #3b82f6;
+            --cyber-yellow:  #facc15;
+
+            --bg-primary:    #0a0e17;
+            --bg-secondary:  #111827;
+            --bg-panel:      #0f1729;
+            --bg-card:       #131b2e;
+
+            --border-dim:    #1e293b;
+            --border-glow:   #00ffd540;
+            --text-primary:  #e2e8f0;
+            --text-muted:    #64748b;
+
+            --glow-cyan:     0 0 15px #00ffd540, 0 0 30px #00ffd520;
+            --glow-magenta:  0 0 15px #ff2d5540, 0 0 30px #ff2d5520;
+            --glow-purple:   0 0 15px #a855f740, 0 0 30px #a855f720;
+        }
+
+        /* ── 基础排版 ── */
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ── 赛博朋克 UI 组件 ── */
+        .cyber-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-dim);
+            border-radius: 0.5rem;
+        }
+
+        .cyber-panel-glow {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-glow);
+            border-radius: 0.5rem;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .cyber-btn {
+            @apply px-4 py-2 rounded font-medium text-sm transition-all duration-200
+                   cursor-pointer select-none;
+            border: 1px solid var(--border-glow);
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: var(--cyber-cyan);
+        }
+
+        .cyber-btn:hover {
+            box-shadow: var(--glow-cyan);
+            border-color: var(--cyber-cyan);
+        }
+
+        .cyber-btn:active {
+            transform: scale(0.97);
+        }
+
+        .cyber-btn-danger {
+            border-color: #ff2d5540;
+            color: var(--cyber-magenta);
+        }
+
+        .cyber-btn-danger:hover {
+            box-shadow: var(--glow-magenta);
+            border-color: var(--cyber-magenta);
+        }
+
+        .cyber-input {
+            @apply w-full px-3 py-2 rounded text-sm transition-all duration-200;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-dim);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .cyber-input:focus {
+            outline: none;
+            border-color: var(--cyber-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .cyber-select {
+            @apply w-full px-3 py-2 rounded text-sm appearance-none cursor-pointer
+                   transition-all duration-200;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-dim);
+            color: var(--text-primary);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+        }
+
+        .cyber-select:focus {
+            outline: none;
+            border-color: var(--cyber-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* ── 状态指示灯 ── */
+        .status-dot {
+            @apply inline-block w-2.5 h-2.5 rounded-full;
+        }
+
+        .status-dot-idle {
+            background: var(--text-muted);
+        }
+
+        .status-dot-active {
+            background: var(--cyber-cyan);
+            box-shadow: 0 0 8px var(--cyber-cyan);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .status-dot-error {
+            background: var(--cyber-magenta);
+            box-shadow: 0 0 8px var(--cyber-magenta);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; }
+            50%      { opacity: 0.5; }
+        }
+
+        /* ── 数值跳动动画 ── */
+        .stat-value {
+            @apply text-2xl font-semibold tabular-nums;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ── 滚动条 ── */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-dim);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ── 告警入场动画 ── */
+        @keyframes slide-in {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-enter {
+            animation: slide-in 0.3s ease-out;
+        }
+
+        /* ── 扫描线装饰（可选纯视觉） ── */
+        .scanline-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 255, 213, 0.015) 2px,
+                rgba(0, 255, 213, 0.015) 4px
+            );
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-hidden">
+    <div class="scanline-overlay"></div>
+    {{template "content" .}}
+
+    <!-- Topology renderer -->
+    <script src="/static/js/topology.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{{/* SSE event: alert — 用 hx-swap="afterbegin" 插入到 #alert-list 顶部 */}}
+<div class="alert-enter cyber-panel p-3 text-xs space-y-2"
+     style="border-left: 3px solid {{if eq .AlertType "iforest"}}var(--cyber-magenta){{else}}var(--cyber-yellow){{end}};">
+
+    <!-- 头部：类型 + 时间 -->
+    <div class="flex items-center justify-between">
+        {{if eq .AlertType "iforest"}}
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase"
+              style="background: #ff2d5525; color: var(--cyber-magenta);">
+            iForest
+        </span>
+        {{else}}
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase"
+              style="background: #facc1525; color: var(--cyber-yellow);">
+            Z-Score
+        </span>
+        {{end}}
+        <span class="font-mono" style="color: var(--text-muted);">{{.Time}}</span>
+    </div>
+
+    <!-- IP 信息 -->
+    <div class="font-mono space-y-0.5">
+        <div class="flex items-center gap-1.5">
+            <span style="color: var(--text-muted);">SRC</span>
+            <span style="color: var(--cyber-cyan);">{{.SrcIP}}</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <span style="color: var(--text-muted);">DST</span>
+            <span style="color: var(--cyber-purple);">{{.DstIP}}</span>
+        </div>
+    </div>
+
+    <!-- 异常分数 -->
+    <div class="flex items-center justify-between pt-1 border-t"
+         style="border-color: var(--border-dim);">
+        <span style="color: var(--text-muted);">异常分数</span>
+        <span class="font-mono font-semibold"
+              style="color: {{if eq .AlertType "iforest"}}var(--cyber-magenta){{else}}var(--cyber-yellow){{end}};">
+            {{.Score}}
+        </span>
+    </div>
+</div>

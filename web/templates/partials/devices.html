@@ -1,0 +1,11 @@
+<select id="device-select"
+        name="device"
+        class="cyber-select font-mono text-xs">
+    {{if .Devices}}
+        {{range .Devices}}
+        <option value="{{.Name}}">{{.DisplayName}}</option>
+        {{end}}
+    {{else}}
+        <option value="" disabled selected>未发现可用网卡</option>
+    {{end}}
+</select>

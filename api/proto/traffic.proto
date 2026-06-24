@@ -1,0 +1,61 @@
+syntax = "proto3";
+package ntr;
+
+option go_package = "github.com/jiezhang/ntr/gen/proto/traffic";
+
+// 数据包特征（Go 抓包后提取的五元组 + 元数据）
+message PacketFeature {
+  string src_ip     = 1;
+  string dst_ip     = 2;
+  uint32 src_port   = 3;
+  uint32 dst_port   = 4;
+  uint32 packet_size = 5;
+  int64  timestamp_ns = 6; // 纳秒级 Unix 时间戳
+  string protocol   = 7;   // "TCP" | "UDP" | "ICMP"
+}
+
+// 批量推送（减少 RPC 调用频率）
+message PacketBatch {
+  repeated PacketFeature packets = 1;
+  int64 batch_id = 2;
+}
+
+// 异常检测结果
+message Anomaly {
+  string src_ip      = 1;
+  string dst_ip      = 2;
+  double score       = 3;  // 异常分数
+  string method      = 4;  // "zscore" | "iforest"
+  string description = 5;
+  int64  timestamp_ns = 6;
+}
+
+// 关联规则（Apriori 挖掘结果）
+message AssociationRule {
+  repeated string antecedent = 1; // 前项 IP 集合
+  repeated string consequent = 2; // 后项 IP 集合
+  double support    = 3;
+  double confidence = 4;
+}
+
+// 节点状态（拓扑渲染用）
+message NodeStatus {
+  string ip             = 1;
+  bool   is_anomalous   = 2;
+  double traffic_weight = 3; // 归一化流量权重 [0,1]
+  int64  packet_count   = 4;
+  repeated string connected_ips = 5; // 相连节点
+}
+
+// 分析结果（Python → Go）
+message AnalysisResult {
+  repeated Anomaly anomalies          = 1;
+  repeated AssociationRule rules      = 2;
+  map<string, NodeStatus> nodes       = 3;
+  int64 batch_id                      = 4;
+}
+
+// 双向流式服务：Go 持续推送数据包，Python 持续返回分析结果
+service TrafficAnalyzer {
+  rpc AnalyzeStream(stream PacketBatch) returns (stream AnalysisResult);
+}
